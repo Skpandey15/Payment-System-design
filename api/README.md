@@ -15,6 +15,8 @@ Full contract: [openapi.yaml](openapi.yaml) (our gateway) and [bank.openapi.yaml
 
 ## One payment
 
+Get `SECRET_KEY` from `scripts/create-shop.sh "Demo shop"` while `./run.sh` is up. Only the order calls work so far.
+
 ```bash
 # 1. The shop creates an order
 curl -X POST localhost:8180/v1/orders \

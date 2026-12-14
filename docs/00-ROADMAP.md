@@ -31,7 +31,7 @@ estimation         API, DB, LLD,        small slices          CI, run, drills
 | 9 | Test and eval plan | A test for each requirement, failure drills, AI evals | What counts as done | `docs/06-TEST-PLAN.md` | Approved 14 Dec |
 | 10 | Project rules for Claude | Stack, commands, conventions, never-do list | Edit to your taste | `CLAUDE.md` | Approved 14 Dec |
 | 11 | Implementation plan | Small slices, each with "done when" | The order | `docs/07-PLAN.md` | Approved 14 Dec |
-| 12 | Implementation | Code and tests, one slice at a time | Read the change, run it | `gateway/`, `simulator/` | S0 built, for your review |
+| 12 | Implementation | Code and tests, one slice at a time | Read the change, run it | `gateway/`, `simulator/` | S0 done; S1 built, for your review |
 | 13 | CI | Build and tests on every change | It fails when it should | `.github/` | |
 | 14 | Operations | Logs, metrics, alerts, runbooks | Would these help at 2 am? | `docs/runbooks/` | |
 | 15 | Final check | Security review, load test, failure drills, README, demo | Demo it aloud | `README.md` | |

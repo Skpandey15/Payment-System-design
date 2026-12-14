@@ -8,7 +8,7 @@ This repository holds two things. They are sized very differently, so do not mix
 | What it is | A paper design of a gateway like Razorpay or Stripe | A small gateway for one laptop, with fake banks |
 | Size | 10 million payments a day, about 1,200 a second at peak | About 100 payments a second (a target, not yet measured) |
 | Methods | Cards, UPI, netbanking | Cards (test tokens) and UPI |
-| State | Written | Designed; only the skeleton is built |
+| State | Written | Designed; skeleton and orders are built |
 
 Neither is how Razorpay or Stripe are actually built. There is no real money and there are no card numbers.
 
@@ -20,13 +20,14 @@ Neither is how Razorpay or Stripe are actually built. There is no real money and
 
 ## Payment gateway app
 
-**Built so far:** two Spring Boot apps (`gateway` and `simulator`), the database tables and their rules, and tests that guard them. **Neither app takes a payment yet.**
+**Built so far:** the two Spring Boot apps (`gateway` and `simulator`), the database tables and their rules, and orders: a shop with a secret key creates an order and reads it back, and the same receipt sent twice gives one order. **It takes no payments yet.**
 
 You need Java 25 or later, Docker with the `docker-compose` command, and `openssl`. The first run downloads Maven, libraries and container images.
 
 ```bash
 ./run.sh          # makes local secrets, then starts PostgreSQL, Kafka and both apps
 ./mvnw verify     # runs the tests; Docker must be running
+./scripts/create-shop.sh "Demo shop"   # while run.sh is up: prints a secret key, once
 ```
 
 The apps and containers listen on `127.0.0.1` only: gateway 8180, simulator 8190, PostgreSQL 15432, Kafka 29092.

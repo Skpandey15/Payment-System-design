@@ -31,6 +31,7 @@ Java compiled with `--release 25`, Spring Boot 4.2, Maven wrapper, PostgreSQL th
 ./mvnw verify            # every test that runs on each change (Docker must be up)
 ./mvnw -pl gateway -am verify -Dit.test=DbUserIT -Dfailsafe.failIfNoSpecifiedTests=false
 ./scripts/check-ports.sh # while run.sh is up: nothing reachable from the network
+./scripts/create-shop.sh "Demo shop"   # while run.sh is up: a shop and its key, shown once
 docker-compose down      # stop PostgreSQL and Kafka; add -v to delete the data
 ```
 
