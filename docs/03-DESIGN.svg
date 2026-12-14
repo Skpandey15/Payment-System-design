@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1123 794" width="1123" height="794" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#111"/></marker></defs>
+<style>
+.b{fill:#fff;stroke:#111;stroke-width:1.6}
+.g{fill:#fafafa;stroke:#111;stroke-width:2.4}
+.x{fill:#eee;stroke:#111;stroke-width:1.6}
+.l{fill:none;stroke:#111;stroke-width:1.6;marker-end:url(#a)}
+.d{fill:none;stroke:#111;stroke-width:1.6;stroke-dasharray:6 4;marker-end:url(#a)}
+.t{font-size:16px;font-weight:bold;text-anchor:middle;fill:#111}
+.s{font-size:12px;text-anchor:middle;fill:#111}
+.n{font-size:12px;fill:#111}
+.c{fill:#111}
+.cn{font-size:13px;font-weight:bold;fill:#fff;text-anchor:middle}
+</style>
+<rect width="1123" height="794" fill="#fff"/>
+<text x="40" y="36" font-size="22" font-weight="bold" fill="#111">Payment gateway app: system design</text>
+
+<rect class="b" x="170" y="60" width="220" height="54" rx="8"/><text class="t" x="280" y="84">Customer</text><text class="s" x="280" y="102">checkout page</text>
+<rect class="x" x="420" y="60" width="220" height="54" rx="8"/><text class="t" x="530" y="84">Demo shop</text><text class="s" x="530" y="102">calls our API</text>
+
+<rect class="g" x="30" y="150" width="730" height="400" rx="12"/>
+<text class="n" x="748" y="542" font-weight="bold" text-anchor="end">GATEWAY APP (Spring Boot)</text>
+<rect class="b" x="70" y="180" width="660" height="52" rx="8"/><text class="t" x="400" y="202">api</text><text class="s" x="400" y="220">API keys · rate limit · checkout page · callbacks · operator views</text>
+<rect class="b" x="70" y="280" width="250" height="90" rx="8"/><text class="t" x="195" y="305">payments</text><text class="s" x="195" y="325">orders · states · idempotency</text><text class="s" x="195" y="342">risk rules · outbox relay</text>
+<rect class="b" x="480" y="280" width="250" height="90" rx="8"/><text class="t" x="605" y="305">provider</text><text class="s" x="605" y="325">routing · timeouts</text><text class="s" x="605" y="342">circuit breaker</text>
+<rect class="b" x="70" y="452" width="190" height="70" rx="8"/><text class="t" x="165" y="480">ledger</text><text class="s" x="165" y="500">double entry</text>
+<rect class="b" x="305" y="452" width="190" height="70" rx="8"/><text class="t" x="400" y="480">webhooks</text><text class="s" x="400" y="500">signed · retried</text>
+<rect class="b" x="540" y="452" width="190" height="70" rx="8"/><text class="t" x="635" y="480">settlement</text><text class="s" x="635" y="500">reconcile · payout</text>
+
+<rect class="x" x="860" y="240" width="230" height="270" rx="12"/>
+<text class="t" x="975" y="262">Simulator</text><text class="s" x="975" y="280">separate process</text>
+<rect class="b" x="880" y="295" width="190" height="40" rx="6"/><text class="s" x="975" y="320">Fake bank A</text>
+<rect class="b" x="880" y="345" width="190" height="40" rx="6"/><text class="s" x="975" y="370">Fake bank B</text>
+<rect class="b" x="880" y="400" width="190" height="40" rx="6"/><text class="s" x="975" y="425">Shop: receives webhooks</text>
+
+<rect class="b" x="70" y="640" width="360" height="56" rx="28"/><text class="t" x="250" y="664">Kafka</text><text class="s" x="250" y="682">payment events, keyed by payment_id</text>
+<rect class="b" x="470" y="640" width="280" height="56" rx="8"/><text class="t" x="610" y="664">PostgreSQL</text><text class="s" x="610" y="682">one schema per module</text>
+
+<path class="l" d="M530 114 L530 180"/>
+<path class="l" d="M280 114 L280 180"/>
+<path class="l" d="M195 232 L195 280"/>
+<path class="l" d="M320 325 L480 325"/>
+<path class="l" d="M730 310 L880 310"/>
+<path class="d" d="M880 325 L730 325"/>
+<path class="d" d="M975 240 L975 206 L730 206"/>
+<path class="l" d="M300 370 L300 400 L520 400 L520 640"/>
+<path class="l" d="M282 370 L282 640"/>
+<path class="l" d="M165 640 L165 522"/>
+<path class="l" d="M400 640 L400 522"/>
+<path class="l" d="M440 452 L440 422 L880 422"/>
+<path class="l" d="M730 490 L860 490"/>
+
+<circle class="c" cx="548" cy="136" r="11"/><text class="cn" x="548" y="141">1</text>
+<circle class="c" cx="262" cy="136" r="11"/><text class="cn" x="262" y="141">2</text>
+<circle class="c" cx="520" cy="580" r="11"/><text class="cn" x="520" y="585">3</text>
+<circle class="c" cx="87" cy="297" r="11"/><text class="cn" x="87" y="302">4</text>
+<circle class="c" cx="800" cy="297" r="11"/><text class="cn" x="800" y="302">5</text>
+<circle class="c" cx="800" cy="340" r="11"/><text class="cn" x="800" y="345">6</text>
+<circle class="c" cx="860" cy="206" r="11"/><text class="cn" x="860" y="211">6</text>
+<circle class="c" cx="282" cy="580" r="11"/><text class="cn" x="282" y="585">7</text>
+<circle class="c" cx="165" cy="580" r="11"/><text class="cn" x="165" y="585">8</text>
+<circle class="c" cx="400" cy="580" r="11"/><text class="cn" x="400" y="585">8</text>
+<circle class="c" cx="795" cy="490" r="11"/><text class="cn" x="795" y="495">9</text>
+
+<text class="n" x="772" y="198">callback</text>
+<text class="n" x="772" y="416">webhook</text>
+<text class="n" x="294" y="622">outbox relay</text>
+
+<rect class="b" x="785" y="535" width="315" height="212" rx="8"/>
+<text class="n" x="800" y="557" font-weight="bold">Follow one payment</text>
+<text class="n" x="800" y="578">1  Shop creates an order</text>
+<text class="n" x="800" y="596">2  Customer pays, with an idempotency key</text>
+<text class="n" x="800" y="614">3  Save key and payment in one commit</text>
+<text class="n" x="800" y="632">4  Risk rules</text>
+<text class="n" x="800" y="650">5  Call the bank, no transaction open</text>
+<text class="n" x="800" y="668">6  Reply or callback; none = UNKNOWN</text>
+<text class="n" x="800" y="686">7  Result and outbox row, then publish</text>
+<text class="n" x="800" y="704">8  Ledger posts, webhook to the shop</text>
+<text class="n" x="800" y="722">9  Check with the bank, then pay</text>
+
+<text class="n" x="40" y="735">100 payments a second · 10 s bank timeout · p99 under 500 ms without the bank</text>
+</svg>

@@ -1,0 +1,7 @@
+spring:
+  application:
+    name: simulator
+
+server:
+  address: 127.0.0.1          # not reachable from the network
+  port: ${SIMULATOR_PORT:8190}

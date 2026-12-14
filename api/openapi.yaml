@@ -1,0 +1,445 @@
+openapi: 3.1.0
+info:
+  title: Payment Gateway API
+  version: 0.1.0
+  description: >
+    A learning project with fake banks. All money is an integer in paise.
+    "x-release" says which release adds an operation.
+servers:
+  - url: http://localhost:8180
+
+paths:
+  /v1/orders:
+    post:
+      summary: Create an order
+      x-release: 1
+      security: [{ secretKey: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateOrder' }
+      responses:
+        '201':
+          description: New order
+          content: { application/json: { schema: { $ref: '#/components/schemas/Order' } } }
+        '200':
+          description: This receipt already has an order with the same amount and currency
+          content: { application/json: { schema: { $ref: '#/components/schemas/Order' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /v1/orders/{orderId}:
+    get:
+      summary: Read an order and its payments
+      x-release: 1
+      security: [{ secretKey: [] }]
+      parameters: [{ $ref: '#/components/parameters/OrderId' }]
+      responses:
+        '200':
+          description: The order
+          content: { application/json: { schema: { $ref: '#/components/schemas/Order' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /v1/payments:
+    post:
+      summary: Pay an order
+      description: >
+        A declined card is not an HTTP error: it returns 201 with status FAILED.
+        Sending the same Idempotency-Key again returns the first response.
+        An order takes at most 5 payments; later ones end FAILED with failureReason "risk".
+      x-release: 1
+      security: [{ checkoutToken: [] }, { secretKey: [] }]
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreatePayment' }
+      responses:
+        '201':
+          description: Payment created; read "status"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Payment' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /v1/payments/{paymentId}:
+    get:
+      summary: Read the current state of a payment
+      x-release: 1
+      security: [{ checkoutToken: [] }, { secretKey: [] }]
+      parameters: [{ $ref: '#/components/parameters/PaymentId' }]
+      responses:
+        '200':
+          description: The payment
+          content: { application/json: { schema: { $ref: '#/components/schemas/Payment' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /v1/payments/{paymentId}/refunds:
+    post:
+      summary: Refund all or part of a captured payment
+      x-release: 2
+      security: [{ secretKey: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/PaymentId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amountMinor]
+              additionalProperties: false
+              properties:
+                amountMinor: { type: integer, format: int64, minimum: 100 }
+      responses:
+        '201':
+          description: Refund accepted
+          content: { application/json: { schema: { $ref: '#/components/schemas/Refund' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /v1/refunds/{refundId}:
+    get:
+      summary: Read a refund
+      x-release: 2
+      security: [{ secretKey: [] }]
+      parameters:
+        - { name: refundId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: The refund
+          content: { application/json: { schema: { $ref: '#/components/schemas/Refund' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /v1/settlements:
+    get:
+      summary: List payouts to the merchant
+      x-release: 3
+      security: [{ secretKey: [] }]
+      parameters:
+        - { name: date, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Settlements for that day
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Settlement' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /v1/callbacks/{bank}:
+    post:
+      summary: A bank reports a result
+      description: >
+        Signature is HMAC-SHA256 of "timestamp.body" with that bank's secret.
+        The attempt named in the body must belong to the bank in the path.
+        A repeat also returns 200, so the bank stops sending it.
+      x-release: 1
+      security: [{ bankSignature: [] }]
+      parameters:
+        - { name: bank, in: path, required: true, schema: { $ref: '#/components/schemas/Bank' } }
+        - { $ref: '#/components/parameters/Timestamp' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BankCallback' }
+      responses:
+        '200': { description: Accepted or already handled }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /admin/v1/payments:
+    get:
+      summary: Operator view of payments
+      x-release: 1
+      security: [{ adminKey: [] }]
+      parameters:
+        - { name: state, in: query, schema: { type: string }, description: Internal state, such as UNKNOWN }
+        - { name: after, in: query, schema: { type: string }, description: Cursor from the previous page }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        '200':
+          description: One page of payments
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Payment' } }
+                  next: { type: [string, 'null'] }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /admin/v1/payments/{paymentId}/ledger:
+    get:
+      summary: Ledger entries of a payment
+      x-release: 1
+      security: [{ adminKey: [] }]
+      parameters: [{ $ref: '#/components/parameters/PaymentId' }]
+      responses:
+        '200':
+          description: Entries, which sum to zero
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/LedgerEntry' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /admin/v1/settlements/run:
+    post:
+      summary: Run settlement now (for demos)
+      description: Pays only items already confirmed against the bank's statement.
+      x-release: 3
+      security: [{ adminKey: [] }]
+      responses:
+        '202': { description: Started; running it twice pays once }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /admin/v1/reconciliations/run:
+    post:
+      summary: Compare our records with the banks' statements now
+      x-release: 3
+      security: [{ adminKey: [] }]
+      responses:
+        '202': { description: Started }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /admin/v1/reconciliation-exceptions:
+    get:
+      summary: Differences waiting for a person
+      x-release: 3
+      security: [{ adminKey: [] }]
+      responses:
+        '200':
+          description: Open differences
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/ReconException' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+webhooks:
+  paymentEvent:
+    post:
+      summary: We tell the merchant what happened
+      description: >
+        Signed with HMAC-SHA256 of "timestamp.body" using the merchant's webhook secret.
+        Any 2xx means received. Otherwise we retry. Events can repeat or arrive out of order.
+        An expired payment is sent as payment.failed; its data.status is EXPIRED.
+      x-release: 2
+      parameters:
+        - { name: X-Signature, in: header, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/Timestamp' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WebhookEvent' }
+      responses:
+        '200': { description: Received }
+
+components:
+  securitySchemes:
+    secretKey:
+      type: http
+      scheme: bearer
+      description: The merchant's secret key. Server to server only.
+    checkoutToken:
+      type: apiKey
+      in: header
+      name: X-Checkout-Token
+      description: Works for one order only. Safe to give to a browser.
+    adminKey: { type: apiKey, in: header, name: X-Admin-Key }
+    bankSignature: { type: apiKey, in: header, name: X-Signature }
+
+  parameters:
+    OrderId: { name: orderId, in: path, required: true, schema: { type: string } }
+    PaymentId: { name: paymentId, in: path, required: true, schema: { type: string } }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, minLength: 1, maxLength: 64 }
+      description: Unique per shop with the secret key, and per order with a checkout token.
+    Timestamp:
+      name: X-Timestamp
+      in: header
+      required: true
+      schema: { type: integer, format: int64 }
+      description: Seconds since 1970. Old timestamps are rejected.
+
+  responses:
+    BadRequest:
+      description: invalid_request
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+    Unauthorized:
+      description: unauthorized
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+    NotFound:
+      description: not_found (also when it belongs to another merchant)
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+    Conflict:
+      description: request_in_progress or order_already_paid
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+    Unprocessable:
+      description: idempotency_key_reused, receipt_conflict, refund_exceeds_payment or callback_mismatch
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+    TooManyRequests:
+      description: rate_limited
+      headers:
+        Retry-After: { schema: { type: integer } }
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+
+  schemas:
+    Bank: { type: string, enum: [a, b] }
+    Amount: { type: integer, format: int64, minimum: 100, maximum: 10000000, description: Paise }
+    Currency: { type: string, enum: [INR] }
+
+    CreateOrder:
+      type: object
+      required: [amountMinor, currency, receipt]
+      additionalProperties: false
+      properties:
+        amountMinor: { $ref: '#/components/schemas/Amount' }
+        currency: { $ref: '#/components/schemas/Currency' }
+        receipt: { type: string, minLength: 1, maxLength: 40 }
+
+    Order:
+      type: object
+      required: [id, receipt, amountMinor, currency, status, createdAt]
+      properties:
+        id: { type: string, examples: [ord_1] }
+        receipt: { type: string }
+        amountMinor: { $ref: '#/components/schemas/Amount' }
+        currency: { $ref: '#/components/schemas/Currency' }
+        status: { type: string, enum: [CREATED, PAID] }
+        checkoutToken: { type: string, description: Returned when creating the order }
+        payments: { type: array, items: { $ref: '#/components/schemas/Payment' } }
+        createdAt: { type: string, format: date-time }
+
+    CreatePayment:
+      type: object
+      required: [orderId, method]
+      additionalProperties: false
+      properties:
+        orderId: { type: string }
+        method:
+          oneOf:
+            - type: object
+              required: [type, token]
+              additionalProperties: false
+              properties:
+                type: { const: card }
+                token: { type: string, pattern: '^tok_[a-z_]{1,40}$', description: A test token, never a card number }
+            - type: object
+              required: [type, vpa]
+              additionalProperties: false
+              properties:
+                type: { const: upi }
+                vpa: { type: string, examples: [test@fakebank] }
+
+    Payment:
+      type: object
+      required: [id, orderId, amountMinor, currency, method, status, createdAt]
+      properties:
+        id: { type: string, examples: [pay_1] }
+        orderId: { type: string }
+        amountMinor: { $ref: '#/components/schemas/Amount' }
+        currency: { $ref: '#/components/schemas/Currency' }
+        method: { type: string, enum: [card, upi] }
+        status: { type: string, enum: [PENDING, REQUIRES_ACTION, CAPTURED, FAILED, EXPIRED] }
+        failureReason: { type: [string, 'null'] }
+        nextAction:
+          type: [object, 'null']
+          properties:
+            type: { const: approve_in_app }
+            url: { type: string, format: uri }
+        refundedMinor: { type: integer, format: int64, minimum: 0 }
+        createdAt: { type: string, format: date-time }
+
+    Refund:
+      type: object
+      required: [id, paymentId, amountMinor, status]
+      properties:
+        id: { type: string, examples: [rfnd_1] }
+        paymentId: { type: string }
+        amountMinor: { type: integer, format: int64 }
+        status: { type: string, enum: [PENDING, PROCESSED, FAILED] }
+
+    Settlement:
+      type: object
+      required: [id, periodEnd, grossMinor, refundsMinor, feeMinor, gstMinor, netMinor, status]
+      properties:
+        id: { type: string }
+        periodEnd: { type: string, format: date }
+        grossMinor: { type: integer, format: int64 }
+        refundsMinor: { type: integer, format: int64 }
+        feeMinor: { type: integer, format: int64 }
+        gstMinor: { type: integer, format: int64 }
+        netMinor: { type: integer, format: int64 }
+        status: { type: string, enum: [PENDING, PAID, FAILED] }
+
+    LedgerEntry:
+      type: object
+      required: [account, amountMinor, eventRef, createdAt]
+      properties:
+        account: { type: string }
+        amountMinor: { type: integer, format: int64, description: Debit is positive, credit negative }
+        eventRef: { type: string }
+        createdAt: { type: string, format: date-time }
+
+    ReconException:
+      type: object
+      required: [id, kind, reference, detail]
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [MISSING_WITH_US, MISSING_AT_BANK, AMOUNT_DIFFERS] }
+        reference: { type: string }
+        detail: { type: string }
+
+    BankCallback:
+      type: object
+      required: [bankEventId, reference, bankRef, outcome, amountMinor, currency]
+      properties:
+        bankEventId: { type: string }
+        reference: { type: string, description: Our attempt id }
+        bankRef: { type: string }
+        outcome: { type: string, enum: [APPROVED, DECLINED] }
+        amountMinor: { type: integer, format: int64 }
+        currency: { $ref: '#/components/schemas/Currency' }
+
+    WebhookEvent:
+      type: object
+      required: [eventId, type, createdAt, data]
+      properties:
+        eventId: { type: string }
+        type: { type: string, enum: [payment.captured, payment.failed, refund.processed, refund.failed] }
+        createdAt: { type: string, format: date-time }
+        data:
+          oneOf:
+            - { $ref: '#/components/schemas/Payment' }
+            - { $ref: '#/components/schemas/Refund' }
+
+    Problem:
+      type: object
+      required: [type, title, status, code]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        code: { type: string }
+        detail: { type: string }

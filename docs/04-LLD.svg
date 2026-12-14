@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1123 794" width="1123" height="794" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#111"/></marker></defs>
+<style>
+.b{fill:#fff;stroke:#111;stroke-width:1.8}
+.i{fill:#eee;stroke:#111;stroke-width:1.2}
+.l{fill:none;stroke:#111;stroke-width:1.6;marker-end:url(#a)}
+.d{fill:none;stroke:#111;stroke-width:1.6;stroke-dasharray:6 4;marker-end:url(#a)}
+.h{font-size:16px;font-weight:bold;fill:#111}
+.n{font-size:12px;fill:#111}
+.k{font-size:12px;font-weight:bold;fill:#111}
+</style>
+<rect width="1123" height="794" fill="#fff"/>
+<text x="40" y="34" font-size="22" font-weight="bold" fill="#111">Low-level design: modules, main classes and who calls whom</text>
+
+<!-- api -->
+<rect class="b" x="40" y="52" width="1043" height="112" rx="8"/>
+<text class="h" x="56" y="75">api</text>
+<text class="n" x="56" y="98">OrderController · PaymentController · CallbackController · AdminController · CheckoutController</text>
+<text class="n" x="56" y="118">ApiKeyAuthenticator · CheckoutTokens (HMAC) · RateLimiter (token bucket) · ProblemHandler</text>
+<rect class="i" x="56" y="128" width="660" height="26" rx="4"/>
+<text class="n" x="66" y="145">MerchantDirectory implements the ports: FeePolicy, MerchantEndpoints, PayoutAccounts</text>
+
+<!-- payments -->
+<rect class="b" x="40" y="222" width="480" height="262" rx="8"/>
+<text class="h" x="56" y="246">payments</text>
+<rect class="i" x="56" y="256" width="448" height="26" rx="4"/><text class="k" x="66" y="273">«interface» Payments : createOrder, pay, refund, applyBankResult</text>
+<text class="k" x="56" y="304">PaymentService</text><text class="n" x="170" y="304">runs commits A, B, C</text>
+<text class="k" x="56" y="326">IdempotencyStore</text><text class="n" x="170" y="326">claim: Owner, Replay, InProgress, Mismatch</text>
+<text class="k" x="56" y="348">PaymentStateMachine</text><text class="n" x="200" y="348">which moves are allowed</text>
+<text class="k" x="56" y="370">RiskRule (list)</text><text class="n" x="170" y="370">amount, attempts, blocked</text>
+<text class="k" x="56" y="392">Order, Payment, Refund repositories</text><text class="n" x="300" y="392">compare-and-set</text>
+<text class="k" x="56" y="414">StatusChecker</text><text class="n" x="170" y="414">recovery and unknown payments</text>
+<text class="k" x="56" y="436">OutboxRelay</text><text class="n" x="170" y="436">publishes PaymentEvent</text>
+<text class="n" x="56" y="468">tables: payment_order, payment, refund, idempotency_key, outbox</text>
+
+<!-- provider -->
+<rect class="b" x="603" y="222" width="480" height="262" rx="8"/>
+<text class="h" x="619" y="246">provider</text>
+<rect class="i" x="619" y="256" width="448" height="26" rx="4"/><text class="k" x="629" y="273">«interface» BankGateway : charge, refund, status</text>
+<text class="k" x="619" y="304">BankRouter</text><text class="n" x="760" y="304">Strategy: picks bank a or b</text>
+<text class="k" x="619" y="326">CircuitBreaker, Bulkhead</text><text class="n" x="790" y="326">one of each per bank</text>
+<text class="k" x="619" y="348">HttpBankClient</text><text class="n" x="760" y="348">Adapter: bank format to BankResult</text>
+<text class="k" x="619" y="370">CallbackVerifier</text><text class="n" x="760" y="370">signature, age, bank</text>
+<text class="k" x="619" y="392">AttemptRepository</text><text class="n" x="760" y="392">one sent attempt per payment</text>
+<rect class="i" x="619" y="408" width="448" height="48" rx="4"/>
+<text class="k" x="629" y="427">«sealed» BankResult</text>
+<text class="n" x="629" y="446">Approved · Declined · Pending · Unknown · NotSent</text>
+<text class="n" x="619" y="474">table: payment_attempt</text>
+
+<!-- kafka -->
+<rect class="b" x="40" y="524" width="880" height="34" rx="17"/>
+<text class="k" x="420" y="546">Kafka: payment events</text>
+
+<!-- ledger -->
+<rect class="b" x="40" y="600" width="330" height="152" rx="8"/>
+<text class="h" x="56" y="624">ledger</text>
+<rect class="i" x="56" y="634" width="298" height="26" rx="4"/><text class="k" x="66" y="651">«interface» Ledger : post, entries</text>
+<text class="n" x="56" y="682">LedgerListener</text>
+<text class="n" x="56" y="701">PostingRules · FeeCalculator</text>
+<text class="n" x="56" y="720">port: FeePolicy</text>
+<text class="n" x="56" y="741">tables: ledger_txn, ledger_entry</text>
+
+<!-- webhooks -->
+<rect class="b" x="395" y="600" width="300" height="152" rx="8"/>
+<text class="h" x="411" y="624">webhooks</text>
+<text class="n" x="411" y="651">WebhookListener</text>
+<text class="n" x="411" y="672">Dispatcher (lease, call, record)</text>
+<text class="n" x="411" y="693">Signer · Backoff · UrlGuard</text>
+<text class="n" x="411" y="720">port: MerchantEndpoints</text>
+<text class="n" x="411" y="741">table: webhook_delivery</text>
+
+<!-- settlement -->
+<rect class="b" x="753" y="600" width="330" height="152" rx="8"/>
+<text class="h" x="769" y="624">settlement</text>
+<text class="n" x="769" y="651">SettlementListener</text>
+<text class="n" x="769" y="672">SettlementRun · Reconciler</text>
+<text class="n" x="769" y="693">port: PayoutAccounts</text>
+<text class="n" x="769" y="720">tables: settlement, settlement_item,</text>
+<text class="n" x="769" y="741">recon_exception</text>
+
+<path class="l" d="M280 164 L280 222"/><text class="n" x="290" y="197">calls</text>
+<path class="l" d="M843 164 L843 222"/><text class="n" x="853" y="197">verify callback</text>
+<path class="l" d="M520 300 L603 300"/><text class="n" x="530" y="292">charge</text>
+<path class="d" d="M280 484 L280 524"/><text class="n" x="290" y="509">outbox relay</text>
+<path class="d" d="M205 558 L205 600"/>
+<path class="d" d="M545 558 L545 600"/>
+<path class="d" d="M850 558 L850 600"/>
+<path class="l" d="M985 600 L985 484"/><text class="n" x="976" y="509" text-anchor="end">bank records</text>
+<path class="l" d="M918 752 L918 772 L205 772 L205 752"/><text class="n" x="560" y="767" text-anchor="middle">fees and postings</text>
+
+<text class="n" x="40" y="790">Solid arrow: calls. Dashed: events. api also reads ledger and settlement for operator views; settlement reads refunds from payments.</text>
+</svg>

@@ -1,0 +1,254 @@
+openapi: 3.1.0
+info:
+  title: Simulator API (fake banks and demo shop)
+  version: 0.1.0
+  description: >
+    What the gateway calls, plus "/control" paths that only tests and drills use.
+    For charges, "reference" is our attempt id and works as the bank's
+    idempotency key: the same reference again returns the same result.
+servers:
+  - url: http://localhost:8190
+
+paths:
+  /banks/{bank}/charges:
+    post:
+      summary: Take money
+      parameters: [{ $ref: '#/components/parameters/Bank' }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/Charge' } } }
+      responses:
+        '200':
+          description: Result; PENDING is followed by a callback
+          content: { application/json: { schema: { $ref: '#/components/schemas/Result' } } }
+
+  /banks/{bank}/charges/{reference}:
+    get:
+      summary: Ask what happened to a charge
+      parameters:
+        - { $ref: '#/components/parameters/Bank' }
+        - { $ref: '#/components/parameters/Reference' }
+      responses:
+        '200':
+          description: Known to the bank
+          content: { application/json: { schema: { $ref: '#/components/schemas/Result' } } }
+        '404': { description: Never received }
+
+  /banks/{bank}/refunds:
+    post:
+      summary: Give money back
+      x-release: 2
+      parameters: [{ $ref: '#/components/parameters/Bank' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reference, chargeReference, amountMinor]
+              properties:
+                reference: { type: string }
+                chargeReference: { type: string }
+                amountMinor: { type: integer, format: int64 }
+      responses:
+        '200':
+          description: Result
+          content: { application/json: { schema: { $ref: '#/components/schemas/Result' } } }
+
+  /banks/{bank}/refunds/{reference}:
+    get:
+      summary: Ask what happened to a refund
+      x-release: 2
+      parameters:
+        - { $ref: '#/components/parameters/Bank' }
+        - { $ref: '#/components/parameters/Reference' }
+      responses:
+        '200':
+          description: Known to the bank
+          content: { application/json: { schema: { $ref: '#/components/schemas/Result' } } }
+        '404': { description: Never received }
+
+  /banks/{bank}/payouts:
+    post:
+      summary: Pay a merchant
+      x-release: 3
+      parameters: [{ $ref: '#/components/parameters/Bank' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reference, account, amountMinor]
+              properties:
+                reference: { type: string, description: Our payout id }
+                account: { type: string }
+                amountMinor: { type: integer, format: int64 }
+      responses:
+        '200':
+          description: Result
+          content: { application/json: { schema: { $ref: '#/components/schemas/Result' } } }
+
+  /banks/{bank}/payouts/{reference}:
+    get:
+      summary: Ask what happened to a payout
+      x-release: 3
+      parameters:
+        - { $ref: '#/components/parameters/Bank' }
+        - { $ref: '#/components/parameters/Reference' }
+      responses:
+        '200':
+          description: Known to the bank
+          content: { application/json: { schema: { $ref: '#/components/schemas/Result' } } }
+        '404': { description: Never received }
+
+  /banks/{bank}/statements/{date}:
+    get:
+      summary: The bank's file of what it processed that day
+      x-release: 3
+      parameters:
+        - { $ref: '#/components/parameters/Bank' }
+        - { name: date, in: path, required: true, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: "CSV: reference,bankRef,type,amountMinor,outcome"
+          content: { text/csv: { schema: { type: string } } }
+
+  /shop/{shop}/webhooks:
+    post:
+      summary: The demo shop receives a paymentEvent, as openapi.yaml describes it
+      x-release: 2
+      parameters: [{ $ref: '#/components/parameters/Shop' }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object } } }
+      responses:
+        '200': { description: Received }
+        '503': { description: The shop is switched down }
+
+  /control/banks/{bank}:
+    put:
+      summary: Make a bank misbehave, for tests and drills
+      description: >
+        NORMAL records the request and answers. DECLINE records it and declines.
+        SLOW records it at once and replies after delayMillis. NO_ANSWER records it
+        and never replies. DOWN replies 503 to every bank call and records nothing.
+        DUPLICATE_CALLBACK sends each callback twice, LOSE_CALLBACK sends none,
+        and BAD_SIGNATURE signs it with the wrong secret.
+      parameters: [{ $ref: '#/components/parameters/Bank' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mode]
+              properties:
+                mode:
+                  type: string
+                  enum: [NORMAL, DECLINE, SLOW, NO_ANSWER, DOWN, DUPLICATE_CALLBACK, LOSE_CALLBACK, BAD_SIGNATURE]
+                delayMillis: { type: integer, minimum: 0 }
+      responses:
+        '204': { description: Applied }
+
+  /control/banks/{bank}/received:
+    get:
+      summary: What the bank recorded, so a test can count charges here
+      parameters: [{ $ref: '#/components/parameters/Bank' }]
+      responses:
+        '200':
+          description: One entry for each reference
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Received' } }
+
+  /control/banks/{bank}/statements/{date}/faults:
+    post:
+      summary: Plant a mismatch in the bank's file
+      x-release: 3
+      parameters:
+        - { $ref: '#/components/parameters/Bank' }
+        - { name: date, in: path, required: true, schema: { type: string, format: date } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fault, reference]
+              properties:
+                fault: { type: string, enum: [REMOVE_LINE, ADD_LINE, CHANGE_AMOUNT] }
+                reference: { type: string }
+                amountMinor: { type: integer, format: int64, description: For ADD_LINE and CHANGE_AMOUNT }
+      responses:
+        '204': { description: Applied }
+
+  /control/shops/{shop}:
+    put:
+      summary: Make a shop's receiver slow or unavailable
+      x-release: 2
+      parameters: [{ $ref: '#/components/parameters/Shop' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mode]
+              properties:
+                mode: { type: string, enum: [NORMAL, SLOW, DOWN] }
+                delayMillis: { type: integer, minimum: 0 }
+      responses:
+        '204': { description: Applied }
+
+  /control/shops/{shop}/webhooks:
+    get:
+      summary: The events a shop received
+      x-release: 2
+      parameters: [{ $ref: '#/components/parameters/Shop' }]
+      responses:
+        '200':
+          description: In the order they arrived
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/ReceivedEvent' } }
+
+components:
+  parameters:
+    Shop: { name: shop, in: path, required: true, schema: { type: string } }
+    Bank: { name: bank, in: path, required: true, schema: { type: string, enum: [a, b] } }
+    Reference: { name: reference, in: path, required: true, schema: { type: string } }
+  schemas:
+    Charge:
+      type: object
+      required: [reference, amountMinor, currency, method]
+      properties:
+        reference: { type: string, description: Our attempt id }
+        amountMinor: { type: integer, format: int64 }
+        currency: { type: string, enum: [INR] }
+        method: { type: string, enum: [card, upi] }
+        token: { type: string }
+        vpa: { type: string }
+    Result:
+      type: object
+      required: [outcome, bankRef]
+      properties:
+        outcome: { type: string, enum: [APPROVED, DECLINED, PENDING] }
+        bankRef: { type: string }
+    Received:
+      type: object
+      required: [type, reference, amountMinor, outcome, calls]
+      properties:
+        type: { type: string, enum: [CHARGE, REFUND, PAYOUT] }
+        reference: { type: string }
+        amountMinor: { type: integer, format: int64 }
+        outcome: { type: string, enum: [APPROVED, DECLINED, PENDING] }
+        calls: { type: integer, description: How many times this reference was sent }
+    ReceivedEvent:
+      type: object
+      required: [eventId, type, signatureValid, body]
+      properties:
+        eventId: { type: string }
+        type: { type: string }
+        signatureValid: { type: boolean }
+        body: { type: object }
