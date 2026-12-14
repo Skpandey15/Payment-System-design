@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 810" width="277mm" height="200mm" font-family="Helvetica, Arial, sans-serif">
+<defs>
+  <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#111"/></marker>
+  <style>
+    .b{fill:#fff;stroke:#111;stroke-width:2}
+    .x{fill:#eeeeee;stroke:#111;stroke-width:2}
+    .l{stroke:#111;stroke-width:1.8;fill:none;marker-end:url(#a)}
+    .d{stroke:#111;stroke-width:1.8;fill:none;marker-start:url(#a);marker-end:url(#a)}
+    .t{font-size:16px;font-weight:bold;text-anchor:middle;fill:#111}
+    .s{font-size:12.5px;text-anchor:middle;fill:#222}
+    .n{font-size:14px;fill:#111}
+    .c{fill:#111}
+    .cn{font-size:13px;font-weight:bold;fill:#fff;text-anchor:middle}
+  </style>
+</defs>
+<rect width="1120" height="810" fill="#fff"/>
+<text x="40" y="40" font-size="24" font-weight="bold" fill="#111">Payment Gateway: High-Level Design</text>
+
+<!-- clients -->
+<rect class="b" x="60" y="70" width="200" height="56" rx="8"/><text class="t" x="160" y="95">Customer</text><text class="s" x="160" y="114">checkout page / app</text>
+<rect class="b" x="320" y="70" width="200" height="56" rx="8"/><text class="t" x="420" y="95">Merchant server</text><text class="s" x="420" y="114">the shop</text>
+
+<rect class="b" x="60" y="175" width="460" height="50" rx="8"/><text class="t" x="290" y="197">API Gateway</text><text class="s" x="290" y="215">TLS · authentication · rate limit</text>
+
+<rect class="b" x="170" y="280" width="240" height="70" rx="8" stroke-width="3"/><text class="t" x="290" y="310">Payment Service</text><text class="s" x="290" y="332">orders · payments · refunds</text>
+<rect class="b" x="480" y="288" width="140" height="54" rx="8"/><text class="t" x="550" y="312">Risk rules</text><text class="s" x="550" y="330">limits, blocks</text>
+
+<!-- database cylinder -->
+<path class="b" d="M70 432 C70 416 280 416 280 432 L280 500 C280 516 70 516 70 500 Z"/>
+<path class="b" d="M70 432 C70 448 280 448 280 432" fill="none"/>
+<text class="t" x="175" y="468">Payment DB</text><text class="s" x="175" y="488">payments · idempotency · outbox</text>
+
+<rect class="b" x="360" y="435" width="160" height="60" rx="8"/><text class="t" x="440" y="461">Router</text><text class="s" x="440" y="480">pick healthy provider</text>
+
+<!-- connectors -->
+<rect class="b" x="640" y="380" width="180" height="46" rx="8"/><text class="t" x="730" y="409">UPI connector</text>
+<rect class="b" x="640" y="445" width="180" height="46" rx="8"/><text class="t" x="730" y="474">Netbanking conn.</text>
+<rect x="622" y="515" width="216" height="128" rx="10" fill="none" stroke="#111" stroke-width="2" stroke-dasharray="8 5"/>
+<text x="828" y="532" font-size="12" font-weight="bold" text-anchor="end" fill="#111">PCI ZONE</text>
+<rect class="b" x="640" y="540" width="180" height="40" rx="8"/><text class="t" x="730" y="565">Card connector</text>
+<rect class="b" x="640" y="594" width="180" height="40" rx="8"/><text class="t" x="730" y="619">Card vault</text>
+<line x1="730" y1="580" x2="730" y2="594" stroke="#111" stroke-width="1.8"/>
+<text class="s" x="730" y="662">Card number goes from checkout</text><text class="s" x="730" y="678">straight into this zone</text>
+
+<!-- external -->
+<rect class="x" x="900" y="380" width="180" height="46" rx="8"/><text class="t" x="990" y="409">NPCI / bank</text>
+<rect class="x" x="900" y="445" width="180" height="46" rx="8"/><text class="t" x="990" y="474">Banks</text>
+<rect class="x" x="900" y="537" width="180" height="46" rx="8"/><text class="t" x="990" y="566">Card networks</text>
+
+<!-- kafka and consumers -->
+<rect class="b" x="70" y="575" width="505" height="42" rx="21" stroke-width="3"/><text class="t" x="322" y="602">Kafka  (events)</text>
+<rect class="b" x="70" y="665" width="110" height="52" rx="8"/><text class="t" x="125" y="689">Ledger</text><text class="s" x="125" y="707">double entry</text>
+<rect class="b" x="195" y="665" width="120" height="52" rx="8"/><text class="t" x="255" y="689">Webhooks</text><text class="s" x="255" y="707">tell merchant</text>
+<rect class="b" x="330" y="665" width="115" height="52" rx="8"/><text class="t" x="387" y="696">Notify</text>
+<rect class="b" x="460" y="665" width="115" height="52" rx="8"/><text class="t" x="517" y="696">Analytics</text>
+<rect class="b" x="70" y="748" width="260" height="46" rx="8"/><text class="t" x="200" y="777">Settlement + Recon</text>
+<rect class="x" x="420" y="748" width="200" height="46" rx="8"/><text class="t" x="520" y="777">Bank files</text>
+
+<!-- arrows -->
+<path class="l" d="M420 126 L420 175"/>
+<path class="l" d="M160 126 L160 175"/>
+<path class="l" d="M290 225 L290 280"/>
+<path class="l" d="M225 350 L180 418"/>
+<path class="d" d="M410 315 L480 315"/>
+<path class="l" d="M355 350 L432 435"/>
+<path class="l" d="M520 452 L640 405"/>
+<path class="l" d="M520 466 L640 468"/>
+<path class="l" d="M520 482 L640 555"/>
+<path class="d" d="M820 403 L900 403"/>
+<path class="d" d="M820 468 L900 468"/>
+<path class="d" d="M820 560 L900 560"/>
+<path class="l" d="M175 513 L175 575"/><text class="n" x="208" y="550">outbox relay</text>
+<path class="l" d="M125 617 L125 665"/>
+<path class="l" d="M255 617 L255 665"/>
+<path class="l" d="M387 617 L387 665"/>
+<path class="l" d="M517 617 L517 665"/>
+<path class="l" d="M125 717 L125 748"/>
+<path class="l" d="M420 771 L330 771"/>
+
+<!-- step numbers -->
+<circle class="c" cx="442" cy="150" r="11"/><text class="cn" x="442" y="155">1</text>
+<circle class="c" cx="182" cy="150" r="11"/><text class="cn" x="182" y="155">2</text>
+<circle class="c" cx="185" cy="378" r="11"/><text class="cn" x="185" y="383">3</text>
+<circle class="c" cx="445" cy="297" r="11"/><text class="cn" x="445" y="302">4</text>
+<circle class="c" cx="413" cy="383" r="11"/><text class="cn" x="413" y="388">5</text>
+<circle class="c" cx="860" cy="385" r="11"/><text class="cn" x="860" y="390">6</text>
+<circle class="c" cx="192" cy="545" r="11"/><text class="cn" x="192" y="550">7</text>
+<circle class="c" cx="145" cy="642" r="11"/><text class="cn" x="145" y="647">8</text>
+<circle class="c" cx="145" cy="733" r="11"/><text class="cn" x="145" y="738">9</text>
+
+<!-- legend -->
+<rect class="b" x="690" y="60" width="400" height="285" rx="8"/>
+<text class="n" x="708" y="88" font-weight="bold">Pay flow (say it while you draw)</text>
+<text class="n" x="708" y="116">1  Merchant creates an order</text>
+<text class="n" x="708" y="140">2  Customer pays, with an idempotency key</text>
+<text class="n" x="708" y="164">3  Save key + payment in one commit</text>
+<text class="n" x="708" y="188">4  Risk check</text>
+<text class="n" x="708" y="212">5  Call provider, no DB transaction open</text>
+<text class="n" x="708" y="236">6  Reply or callback; timeout = UNKNOWN</text>
+<text class="n" x="708" y="260">7  Result + outbox row, then publish</text>
+<text class="n" x="708" y="284">8  Ledger, webhook, notify, analytics</text>
+<text class="n" x="708" y="308">9  Daily settlement and reconciliation</text>
+<text class="s" x="890" y="332">10M/day · 1,200/s peak · p99 &lt; 500 ms · 99.95%</text>
+</svg>
